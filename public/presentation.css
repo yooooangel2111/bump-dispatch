@@ -1,0 +1,82 @@
+:root{color-scheme:light;--navy:#0b3d66;--blue:#1766a0;--ink:#203e52;--mute:#60758a;--line:#d8e3ec;--mint:#e5f5ee;--amber:#fff3cf}
+*{box-sizing:border-box}
+body{margin:0;background:#edf3f7;color:var(--ink);font:16px/1.6 "Microsoft JhengHei",system-ui,sans-serif}
+button,input,select{font:inherit}
+button,a,input,select{outline-offset:4px}
+button{cursor:pointer;border:1px solid var(--line);border-radius:9px;background:white;color:var(--navy);padding:9px 15px;min-height:44px}
+button:disabled{opacity:.5;cursor:default}
+a{color:var(--blue)}
+.hero{background:var(--navy);color:white;padding:27px max(4vw,20px);display:flex;align-items:center;justify-content:space-between;gap:22px;flex-wrap:wrap}
+h1{font-size:clamp(25px,3vw,38px);line-height:1.3;margin:5px 0 10px}
+h2{font-size:23px;line-height:1.4;margin:4px 0 12px}
+p{margin:6px 0 14px}
+.eyebrow{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--mute);margin:0 0 4px}
+.hero .eyebrow{color:#bbd7ea}
+main{max-width:1450px;margin:0 auto;padding:22px max(3vw,16px)}
+.card{background:white;border:1px solid var(--line);border-radius:15px;padding:24px;margin-bottom:20px;box-shadow:0 2px 7px #15395405}
+.section-top{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.badge{display:inline-block;background:var(--mint);border:1px solid #b2d8c6;color:#1d6044;border-radius:30px;padding:5px 12px;white-space:nowrap;font-size:14px;font-weight:700}
+.neutral{background:#f1f4f8;border-color:var(--line);color:var(--mute)}
+.uncertain{background:var(--amber);border-color:#e3ce82;color:#775200}
+.scenario-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:14px 0 20px}
+.scenario{display:grid;text-align:left;gap:4px;padding:15px 18px;border:2px solid var(--line)}
+.scenario b{font-size:18px}
+.scenario span{color:var(--mute);font-size:14px}
+.scenario[aria-pressed=true]{border-color:var(--blue);background:#eef6fc}
+.journey-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+.journey-steps{display:flex;list-style:none;margin:0 0 18px;padding:0;gap:6px;flex-wrap:wrap}
+.journey-steps li{flex:1;min-width:80px;background:#f1f6fa;color:var(--mute);border-bottom:3px solid var(--line);padding:8px 10px;font-size:14px;text-align:center}
+.journey-steps li.done{border-color:#2d8c64;color:#1d6044;background:var(--mint)}
+.journey-steps li.current{border-color:var(--blue);color:var(--navy);font-weight:700;background:#eef6fc}
+.journey-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.journey-summary span{display:block;font-size:13px;color:var(--mute)}
+.journey-summary b{display:block;font-size:17px;overflow-wrap:anywhere}
+.comparison{margin-top:15px;border-top:1px solid var(--line);padding-top:12px}
+.candidate{margin:8px 0;padding:10px 13px;background:#f3f7fa;border-radius:8px;font-size:14px}
+#journeyReason{font-size:14px;color:var(--mute);margin:12px 0}
+#signalOnlyScenarios{margin:8px 0 18px}
+@media(max-width:760px){.journey-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.journey-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.transport,.identity{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.identity{justify-content:space-between;margin-bottom:14px;font-size:14px}
+.button{text-decoration:none;display:inline-flex;align-items:center;justify-content:center;padding:10px 17px;border-radius:9px;border:1px solid var(--line);background:white;color:var(--navy);font-weight:700;min-height:44px}
+.primary{background:var(--blue);border-color:var(--blue);color:white}
+.light{background:transparent;border-color:#86acc8;color:white}
+select{padding:8px;border:1px solid var(--line);border-radius:7px}
+#presentationProgress{margin-left:auto;color:var(--mute);font-variant-numeric:tabular-nums}
+.small{font-size:13px;color:var(--mute);margin:12px 0 0}
+.dashboard{display:grid;grid-template-columns:1.3fr 1fr;gap:20px}
+.dashboard .card{min-width:0}
+.ward-map{display:block;width:100%;margin:20px 0 10px}
+.ward-map .room{fill:#f1f6fa;stroke:#cadbe8;stroke-width:2;transition:fill .25s,stroke .25s}
+.ward-map .room.active{fill:#d9f1e6;stroke:#2d8c64;stroke-width:3}
+.ward-map text{font-size:17px;fill:var(--mute)}
+.ward-map .room-title{font-size:23px;font-weight:700;fill:var(--navy)}
+.corridor{fill:none;stroke:#b1c5d4;stroke-width:7;stroke-linecap:round;stroke-dasharray:8 8}
+#positionMarker{transition:transform .6s ease}
+#positionMarker rect{fill:var(--navy)}
+#positionMarker text{fill:white;font-size:16px;font-weight:700}
+.separation{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.separation div{background:#f3f7fa;border-radius:9px;padding:12px}
+.separation span{display:block;font-size:12px;color:var(--mute)}
+.separation b{font-size:15px}
+table{width:100%;border-collapse:collapse;text-align:left}
+th,td{padding:10px 4px;border-bottom:1px solid var(--line)}
+caption{text-align:left;color:var(--mute);font-size:13px;margin-bottom:8px}
+.meter{background:#e9eff4;border-radius:10px;min-width:65px;height:9px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;transition:width .3s}
+i.a{background:#1766a0}i.b{background:#ba7905}i.c{background:#248160}
+span.a{color:#1766a0}span.b{color:#9c6500}span.c{color:#248160}
+.legend{display:flex;gap:18px;font-weight:700;margin-top:18px;font-size:14px}
+#rssiChart{width:100%;display:block}
+summary{cursor:pointer;font-weight:700;min-height:30px}
+pre{font:13px/1.6 Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f6fa;padding:15px;border-radius:8px}
+.login{max-width:520px;margin:22px auto}
+form,label{display:grid;gap:7px}form{gap:16px}
+input{width:100%;min-width:0;padding:10px;border:1px solid var(--line);border-radius:8px}
+.password-row{display:flex;gap:8px}
+.message{color:#8a3e16;font-weight:700;min-height:1.6em}
+.message:empty{display:none}
+[hidden]{display:none!important}
+@media(max-width:1000px){.dashboard{grid-template-columns:1fr}}
+@media(max-width:560px){.hero{padding:20px}.card{padding:17px}.scenario-grid{grid-template-columns:1fr;gap:8px}.scenario{padding:10px 13px}.scenario b{font-size:16px}.scenario span{font-size:13px}.separation{grid-template-columns:1fr}.transport .button{flex:1}.transport label{display:flex;align-items:center}#presentationProgress{margin-left:0}.ward-map{min-height:140px}h2{font-size:21px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}

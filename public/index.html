@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>病房輸液幫浦調度台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, unambiguous — a nurse-station console read from across the room
+   IDEA: the ward whiteboard + equipment logbook a charge nurse keeps by the station
+   PICTURE: three large ward boards with live counts, the recommendation slip beside them
+   COLOUR and TYPE: white ground, deep hospital blue header band, status colours carry meaning; Noto Sans TC, 18px base
+   LAYOUT: header band with tabs; main column + sticky event log on the right; stacks below 1100px */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f5,#0d1317);--panel:light-dark(#ffffff,#151d23);--ink:light-dark(#0e1b27,#e6edf2);--mute:light-dark(#526170,#9aaab7);
+--line:light-dark(#cfd8e0,#2a3640);--soft:light-dark(#f5f8fa,#1b252c);
+--band:light-dark(#0b3d66,#0a2a45);--pri:light-dark(#0b5aa0,#3f93dc);--pri2:light-dark(#084a85,#5aa5e6);
+--ok:light-dark(#17703f,#5fd08f);--okb:light-dark(#e2f4e9,#13301f);
+--rs:light-dark(#1450a3,#7fb2f5);--rsb:light-dark(#e1ecfb,#14284a);
+--use:light-dark(#5e34a6,#bfa3f2);--useb:light-dark(#eee6fb,#2a1f45);
+--cl:light-dark(#835300,#f2c25c);--clb:light-dark(#fcefd2,#3a2c0e);
+--rp:light-dark(#a22a2a,#f08c8c);--rpb:light-dark(#fae3e3,#3d1818);
+--sim:light-dark(#8a4b00,#ffb867);--simb:light-dark(#fff3e0,#3a2610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}
+input{font:inherit;color:inherit}
+.login-panel{max-width:520px;margin:28px auto;padding:26px}
+.login-panel form{display:grid;gap:14px;margin-top:18px}
+.login-panel label{display:grid;gap:6px;font-weight:700}
+.login-panel input{width:100%;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 12px}
+.login-password{display:grid;gap:6px}
+.password-field{display:flex;gap:8px;align-items:stretch}
+.password-field input{flex:1;min-width:0}
+.password-toggle{flex:none;font-size:16px;color:var(--pri);padding:8px 14px}
+.login-error{color:var(--rp);font-weight:700;margin:12px 0}
+.login-panel details{margin-top:20px;font-size:16px}
+.login-panel summary{cursor:pointer;font-weight:700;color:var(--pri);padding:8px 0}
+.login-panel table{font-size:16px;margin:10px 0}
+.user-bar{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:12px;font-size:16px}
+.log-person{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:3px 0}
+.log-detail{font-size:14px;color:var(--mute);margin-top:4px}
+.log-detail summary{cursor:pointer;min-height:28px}
+.log-detail p{margin:4px 0;font-size:15px;color:var(--ink)}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:14px max(2.5vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,2.6vw,36px);line-height:1.1;font-weight:900;letter-spacing:.02em}
+.sub{opacity:.85;font-size:16px}
+.clock{font-size:26px;font-weight:700}
+.tabs{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.tab{border:0;background:rgba(255,255,255,.12);color:#fff;padding:12px 26px;font-size:20px;font-weight:700;border-radius:10px 10px 0 0;cursor:pointer;min-height:52px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.btn{border:2px solid var(--line);background:var(--panel);padding:8px 16px;border-radius:10px;font-weight:700;cursor:pointer;min-height:44px;white-space:nowrap}
+.btn:hover{border-color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri2)}
+.btn.big{font-size:22px;padding:12px 30px;min-height:58px}
+.btn.reset{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:20px max(2.5vw,16px) 40px;align-items:start}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+h2{font-size:24px;margin:0 0 12px;line-height:1.2}
+.wards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
+@media(max-width:760px){.wards{grid-template-columns:minmax(0,1fr)}}
+.ward{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px 18px;position:relative}
+.ward.target{border-color:var(--rs);box-shadow:0 0 0 3px var(--rsb)}
+.ward.source{border-color:var(--ok);box-shadow:0 0 0 3px var(--okb)}
+.ward h3{margin:0 0 6px;font-size:26px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.flag{font-size:15px;padding:3px 10px;border-radius:99px;font-weight:700}
+.flag.t{background:var(--rsb);color:var(--rs)}.flag.s{background:var(--okb);color:var(--ok)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:6px 0 10px}
+.nums div{background:var(--soft);border-radius:10px;padding:6px 4px}
+.nums b{display:block;font-size:clamp(34px,3.4vw,48px);line-height:1.05;font-weight:900}
+.nums span{font-size:15px;color:var(--mute);font-weight:500}
+.nums .lend b{color:var(--ok)}.nums .zero b{color:var(--rp)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:16px;color:var(--mute);min-height:36px}
+.chip{background:var(--okb);color:var(--ok);font-weight:700;padding:2px 12px;border-radius:8px;font-size:18px}
+.mini{font-size:15px;color:var(--mute);margin-top:6px}
+.form{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;margin-bottom:10px}
+.lbl{font-weight:700;margin-right:10px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:8px 22px;font-size:22px;font-weight:700;cursor:pointer;min-height:52px}
+.seg button+button{border-left:2px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--pri);color:#fff}
+.qty{display:inline-flex;align-items:center;gap:8px}
+.qty output{font-size:30px;font-weight:900;width:2ch;text-align:center}
+.qty button{width:52px;height:52px;font-size:26px;padding:0}
+.dist{font-size:15px;color:var(--mute)}
+.cross{display:inline-flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;min-height:52px}
+.cross input{width:24px;height:24px;accent-color:var(--pri);cursor:pointer}
+.modetag{display:inline-block;background:var(--rsb);color:var(--rs);font-weight:700;font-size:15px;padding:1px 10px;border-radius:6px;margin-left:6px}
+.rec{border-radius:12px;padding:16px 18px;margin-top:8px;border:2px solid}
+.rec.ok{border-color:var(--ok);background:var(--okb)}
+.rec.fail{border-color:var(--rp);background:var(--rpb)}
+.rec-context{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:16px;color:var(--mute)}
+.rec-context .modetag{margin-left:0}
+.rec-title{font-size:26px;font-weight:900;line-height:1.3;margin:4px 0 14px}
+.rec-facts{display:grid;grid-template-columns:minmax(0,1.5fr) repeat(2,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.rec-facts>div{background:var(--panel);border-radius:10px;padding:10px 14px}
+.rec-facts dt{font-size:15px;color:var(--mute);margin-bottom:4px}
+.rec-facts dd{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:0;font-size:22px;font-weight:700;min-height:34px}
+.rec-device{display:inline-block;background:var(--okb);color:var(--ok);border-radius:6px;padding:0 8px}
+.rec-reason{font-size:18px;margin:0 0 14px}
+.rec-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.rec-actions>span{font-size:15px;color:var(--mute)}
+.rec-details{margin-top:16px;border-top:1px solid var(--line);padding-top:10px}
+.rec-details summary,.dispatch-rules summary{cursor:pointer;color:var(--pri);font-weight:700;font-size:16px;padding:8px 0;min-height:44px}
+.rec-comparison{margin-top:8px;font-size:16px}
+.rec-comparison caption{text-align:left;font-size:16px;font-weight:700;padding-bottom:6px}
+.rec-comparison th,.rec-comparison td{padding:8px;font-size:15px}
+.rec-comparison tbody th{color:var(--ink);border-bottom:1px solid var(--line)}
+.rec-explanation{font-size:16px;margin:12px 0 0}
+.dispatch-rules{margin-bottom:8px}
+.dispatch-rules .dist{padding:0 0 8px}
+@media(max-width:600px){.rec-facts{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.rec-facts .rec-devices{grid-column:1/-1}.rec-facts>div{padding:8px 12px}.rec-actions .btn{width:100%}.rec-title{font-size:24px}}
+.rec .kicker{font-size:15px;color:var(--mute);font-weight:500}
+.rec .head{font-size:26px;font-weight:900;line-height:1.3;margin:2px 0 8px}
+.rec .head .dev{background:var(--panel);border:2px solid var(--ok);border-radius:8px;padding:0 10px;margin:0 2px;white-space:nowrap}
+.why{margin:0 0 12px;font-size:19px}
+.cands{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.cands li{display:grid;grid-template-columns:8.5em 7em minmax(0,1fr);gap:10px;align-items:baseline;background:var(--panel);border-radius:8px;padding:8px 12px;font-size:17px}
+@media(max-width:700px){.cands li{grid-template-columns:minmax(0,1fr)}}
+.v{font-weight:700;white-space:nowrap}.v.y{color:var(--ok)}.v.n{color:var(--rp)}.v.s{color:var(--mute)}
+.flash{background:var(--rsb);color:var(--rs);border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:18px}
+th{text-align:left;font-size:15px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--line);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:middle}
+td.id{font-size:22px;font-weight:900;white-space:nowrap}
+tr.hl td{background:var(--rsb)}
+.st{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;font-size:17px;white-space:nowrap}
+.st.avail{background:var(--okb);color:var(--ok)}.st.reserved{background:var(--rsb);color:var(--rs)}
+.st.inuse{background:var(--useb);color:var(--use)}.st.cleaning{background:var(--clb);color:var(--cl)}.st.repair{background:var(--rpb);color:var(--rp)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts select{border:2px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px;background:var(--panel)}
+.time{white-space:nowrap;color:var(--mute);font-size:16px}
+.empty{color:var(--mute);padding:14px 4px}
+.scroll{overflow-x:auto}
+.sim{border:3px dashed var(--sim);background:var(--simb)}
+.sim h2{color:var(--sim)}
+.simtag{display:inline-block;background:var(--sim);color:#fff;font-size:15px;font-weight:700;padding:2px 10px;border-radius:6px;margin-left:8px;vertical-align:middle}
+.sim .form select{font-size:20px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;min-height:52px;background:var(--panel)}
+.note{font-size:16px;color:var(--mute);margin:6px 0 0}
+aside{position:sticky;top:12px}
+@media(max-width:1100px){aside{position:static}}
+.log{list-style:none;margin:0;padding:0;max-height:calc(100vh - 150px);overflow:auto}
+.log li{border-bottom:1px solid var(--line);padding:9px 2px;font-size:16px;line-height:1.45}
+.log .k{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:6px;margin-right:6px;background:var(--soft);border:1px solid var(--line)}
+.log .k.sim{background:var(--sim);color:#fff;border-color:var(--sim)}
+.log time{display:block;font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:5}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:14px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>病房輸液幫浦調度台</h1><div class="sub">設備調度 · 10 台輸液幫浦 · A／B／C 病房</div></div>
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <span class="clock" id="clock">--:--:--</span>
+      <button class="btn reset" id="refreshBtn" hidden>同步最新資料</button>
+      <button class="btn reset" id="resetBtn" disabled>重設展示</button>
+      <a class="btn reset" href="/presentation">訊號模擬</a>
+    </div>
+  </div>
+  <div id="connection" class="sub" role="status" aria-live="polite">請先登入</div>
+  <div class="user-bar" id="userBar" hidden><span id="userIdentity"></span><button class="btn reset" id="logoutBtn">登出</button></div>
+  <nav class="tabs" role="tablist" id="appTabs" hidden>
+    <button class="tab" role="tab" id="tab-dispatch" data-tab="dispatch">護理站調度</button>
+    <button class="tab" role="tab" id="tab-devices" data-tab="devices">設備管理</button>
+  </nav>
+</header>
+<div id="presentationBanner" hidden style="padding:12px 2.5vw;background:#fff3cf;color:#5e4300;font-weight:700">模擬專用資料庫 · <a href="/presentation">訊號模擬模式</a></div>
+
+<section class="panel login-panel" id="loginView" aria-labelledby="loginTitle">
+  <h2 id="loginTitle">登入調度台</h2>
+  <p class="note">登入後依角色處理設備借用。</p>
+  <p class="login-error" id="loginMessage" role="alert"></p>
+  <form id="loginForm">
+    <label for="username">帳號<input id="username" name="username" autocomplete="username" maxlength="64" required></label>
+    <div class="login-password"><label for="password">密碼</label><div class="password-field">
+      <input id="password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
+      <button class="btn password-toggle" id="togglePassword" type="button" aria-controls="password" aria-label="顯示密碼" aria-pressed="false">顯示</button>
+    </div></div>
+    <button class="btn pri big" id="loginBtn" type="submit">登入</button>
+  </form>
+  <details><summary>首次登入：查看帳號</summary>
+    <table><thead><tr><th>帳號</th><th>角色／病房</th></tr></thead><tbody>
+      <tr><td>admin</td><td>管理員／全部病房</td></tr>
+      <tr><td>nurse-a</td><td>護理人員／A 病房</td></tr>
+      <tr><td>nurse-b</td><td>護理人員／B 病房</td></tr>
+      <tr><td>nurse-c</td><td>護理人員／C 病房</td></tr>
+    </tbody></table><p>共用密碼為 <strong>PumpDemo2026!</strong></p>
+    <p class="note">登入有效 8 小時，登出後立即失效。</p>
+  </details>
+</section>
+<main id="appMain" hidden>
+  <div>
+    <section id="view-dispatch">
+      <div class="wards" id="wards"></div>
+      <section class="panel">
+        <h2>提出借用需求</h2>
+        <div class="form">
+          <div><span class="lbl">需求病房</span><span class="seg" id="targetSeg"></span></div>
+          <div class="qty"><span class="lbl">數量</span><button class="btn" id="qMinus" aria-label="減少">−</button><output id="qtyOut">1</output><button class="btn" id="qPlus" aria-label="增加">＋</button><span>台</span></div>
+          <label class="cross"><input type="checkbox" id="crossOnly"> 只查跨病房借用</label>
+        </div>
+        <details class="dispatch-rules"><summary>查看調度規則</summary><div class="dist">設定步行時間（雙向相同）：A↔B 1 分鐘 · B↔C 2 分鐘 · A↔C 3 分鐘 · 跨病房外借後至少保留 1 台可用設備 · 每筆需求由單一來源完整供應。</div></details>
+        <div id="flash"></div>
+        <div id="rec"></div>
+      </section>
+      <section class="panel">
+        <h2>進行中與待處理</h2>
+        <div id="activeWrap"></div>
+      </section>
+    </section>
+
+    <section id="view-devices" hidden>
+      <section class="panel sim" id="adminLocationPanel">
+        <h2>人工登錄位置</h2>
+        <div class="form">
+          <label><span class="lbl">設備</span><select id="simDev"></select></label>
+          <label><span class="lbl">新區域</span><select id="simArea"></select></label>
+          <button class="btn pri big" id="simBtn">儲存人工位置</button>
+        </div>
+        <p class="note">選擇設備與區域後儲存。位置登錄與借還狀態分開處理。</p>
+      </section>
+      <section class="panel">
+        <h2>設備清單（10 台）</h2>
+        <div id="devWrap"></div>
+      </section>
+    </section>
+  </div>
+
+  <aside class="panel">
+    <h2>事件紀錄</h2>
+    <p class="note" id="logCount"></p>
+    <ul class="log" id="log"></ul>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="/app.js" defer></script>
+</body>
+</html>

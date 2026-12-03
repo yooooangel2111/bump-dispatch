@@ -1,0 +1,12 @@
+{
+  "name": "pump-dispatch",
+  "version": "2.3.1",
+  "private": true,
+  "type": "module",
+  "description": "智慧醫療設備定位與調度系統：Node.js + SQLite 教學展示",
+  "engines": { "node": ">=24.0.0" },
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test test/*.test.js"
+  }
+}

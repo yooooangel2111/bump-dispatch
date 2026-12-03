@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>訊號模擬</title>
+  <link rel="stylesheet" href="/presentation.css">
+  <script src="/presentation.js" defer></script>
+</head>
+<body>
+<header class="hero">
+  <div><p class="eyebrow">智慧醫療設備定位與調度系統</p><h1>訊號模擬</h1><p>訊號模擬模式 · 模擬專用資料庫</p></div>
+  <a class="button light" href="/">設備借還 →</a>
+</header>
+<main>
+  <section class="card" id="setupNotice" hidden><h2>請先啟動訊號模擬</h2><p>雙擊專案內的「報告展示.cmd」，或執行 <code>node scripts/start-presentation.js</code>。</p><p>預設開啟 <a href="http://127.0.0.1:3001/presentation">http://127.0.0.1:3001/presentation</a>。目前日常網站未啟用模擬接口。</p></section>
+  <section class="card login" id="presentationLogin" hidden>
+    <h2>登入訊號模擬</h2><p>管理員可操作情境，護理人員可觀看。</p>
+    <form id="presentationLoginForm">
+      <label>帳號<input id="presentationUsername" autocomplete="username" maxlength="64" required></label>
+      <label>密碼<span class="password-row"><input id="presentationPassword" type="password" autocomplete="current-password" maxlength="256" required><button type="button" id="presentationShowPassword" aria-pressed="false">顯示</button></span></label>
+      <button class="button primary" type="submit" id="presentationLoginButton">登入</button>
+    </form>
+    <p class="small">帳號：admin、nurse-a／b／c；密碼：PumpDemo2026!</p>
+  </section>
+  <p class="message" id="presentationMessage" role="status" aria-live="polite">正在連線…</p>
+  <div id="presentationWorkspace" hidden>
+    <div class="identity"><span id="presentationIdentity"></span><button id="presentationLogout">登出</button></div>
+    <section class="card journey-card">
+      <div class="section-top"><div><p class="eyebrow">借用與搬運</p><h2>選擇借用情境</h2></div><button id="journeyRestore">還原模擬設備</button></div>
+      <div class="scenario-grid journey-grid">
+        <button class="scenario" data-scenario="loan-a"><b>A 病房借 1 台</b><span>推薦 → 取件 → 搬運 → 歸還</span></button>
+        <button class="scenario" data-scenario="loan-two"><b>A 病房借 2 台</b><span>兩台同行，來源保留 1 台</span></button>
+        <button class="scenario" data-scenario="loan-b"><b>B 病房跨病房借用</b><span>向其他病房借 1 台</span></button>
+        <button class="scenario" data-scenario="loan-interrupted"><b>搬運途中訊號中斷</b><span>斷訊 → 位置未知 → 恢復</span></button>
+        <button class="scenario" data-scenario="loan-shortage"><b>A 病房需要 3 台</b><span>檢查可供應量與保留量</span></button>
+      </div>
+      <div id="journeyWorkspace" hidden>
+        <ol class="journey-steps" id="journeySteps" aria-label="借用進度"></ol>
+        <div class="journey-summary"><div><span>需求</span><b id="journeyDemand"></b></div><div><span>推薦來源</span><b id="journeySource">—</b></div><div><span>設備／單號</span><b id="journeyDevices">—</b></div><div><span>目前進度</span><b id="journeyPhase">—</b></div></div>
+        <p id="journeyReason"></p>
+        <div class="transport" id="journeyActions"></div>
+        <details class="comparison" id="journeyComparison" hidden><summary>來源比較</summary><div id="journeyCandidates"></div></details>
+      </div>
+    </section>
+    <section class="card controls">
+      <div class="section-top"><div><p class="eyebrow">訊號播放</p><h2 id="signalTitle">設備訊號</h2></div><span class="badge" id="signalDevices">設備 P07</span></div>
+      <details id="signalOnlyScenarios"><summary>純訊號情境</summary><div class="scenario-grid" id="scenarioButtons">
+        <button class="scenario" data-scenario="stationary"><b>停留在 C</b><span>先累積，再推估</span></button>
+        <button class="scenario" data-scenario="move"><b>從 C 移往 A</b><span>經過不確定區段</span></button>
+        <button class="scenario" data-scenario="lost"><b>訊號消失</b><span>逾時後位置未知</span></button>
+      </div></details>
+      <div class="transport"><button class="button primary" id="presentationPlay">播放情境</button><button class="button" id="presentationNext">下一秒</button><button class="button" id="presentationReset">從頭開始</button><label>播放速度 <select id="presentationSpeed"><option value="1">1 倍</option><option value="2">2 倍</option></select></label><span id="presentationProgress">情境時間 0 秒</span></div>
+      <p class="small" id="scenarioDescription"></p>
+    </section>
+    <div class="dashboard">
+      <section class="card map-card">
+        <p class="eyebrow">02 位置推估</p><div class="section-top"><h2 id="predictionLabel">尚未開始</h2><span id="predictionState" class="badge neutral">等待資料</span></div>
+        <p id="predictionReason"></p>
+        <svg class="ward-map" viewBox="0 0 840 250" role="img" aria-label="A、B、C 病房與設備位置示意圖">
+          <rect x="8" y="12" width="250" height="162" rx="16" class="room" id="mapWardA"/><rect x="294" y="12" width="250" height="162" rx="16" class="room" id="mapWardB"/><rect x="580" y="12" width="250" height="162" rx="16" class="room" id="mapWardC"/>
+          <text x="32" y="49" class="room-title">A 病房</text><text x="318" y="49" class="room-title">B 病房</text><text x="604" y="49" class="room-title">C 病房</text>
+          <text x="32" y="75">GW-A</text><text x="318" y="75">GW-B</text><text x="604" y="75">GW-C</text>
+          <path d="M133 178v44h572v-44M419 178v44" class="corridor"/>
+          <g id="positionMarker" transform="translate(419,222)"><rect x="-49" y="-19" width="98" height="38" rx="19"/><text text-anchor="middle" dominant-baseline="middle" id="positionMarkerLabel">P07 · ?</text></g>
+        </svg>
+        <div class="separation"><div><span>登錄位置</span><b id="manualLocation">—</b></div><div><span>設備狀態</span><b id="businessState">—</b></div></div>
+      </section>
+      <section class="card signals"><p class="eyebrow">03 訊號強度</p><h2>閘道觀測</h2>
+        <table><caption>目前 RSSI（dBm）</caption><thead><tr><th>閘道</th><th>RSSI</th><th>訊號強度</th></tr></thead><tbody>
+          <tr><th>GW-A</th><td id="rssi0">—</td><td><div class="meter"><i id="meter0" class="a"></i></div></td></tr>
+          <tr><th>GW-B</th><td id="rssi1">—</td><td><div class="meter"><i id="meter1" class="b"></i></div></td></tr>
+          <tr><th>GW-C</th><td id="rssi2">—</td><td><div class="meter"><i id="meter2" class="c"></i></div></td></tr>
+        </tbody></table>
+        <div class="legend"><span class="a">● A</span><span class="b">● B</span><span class="c">● C</span></div>
+        <svg id="rssiChart" viewBox="0 0 560 245" role="img" aria-label="RSSI 變化曲線"></svg>
+      </section>
+    </div>
+    <details class="card"><summary>操作紀錄與觀測資料</summary><p id="presentationActor"></p><pre id="presentationData"></pre></details>
+  </div>
+</main>
+</body>
+</html>
