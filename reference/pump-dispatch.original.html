@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>病房輸液幫浦調度台</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm, unambiguous — a nurse-station console read from across the room
+   IDEA: the ward whiteboard + equipment logbook a charge nurse keeps by the station
+   PICTURE: three large ward boards with live counts, the recommendation slip beside them
+   COLOUR and TYPE: white ground, deep hospital blue header band, status colours carry meaning; Noto Sans TC, 18px base
+   LAYOUT: header band with tabs; main column + sticky event log on the right; stacks below 1100px */
+:root{color-scheme:light dark;
+--bg:light-dark(#eef2f5,#0d1317);--panel:light-dark(#ffffff,#151d23);--ink:light-dark(#0e1b27,#e6edf2);--mute:light-dark(#526170,#9aaab7);
+--line:light-dark(#cfd8e0,#2a3640);--soft:light-dark(#f5f8fa,#1b252c);
+--band:light-dark(#0b3d66,#0a2a45);--pri:light-dark(#0b5aa0,#3f93dc);--pri2:light-dark(#084a85,#5aa5e6);
+--ok:light-dark(#17703f,#5fd08f);--okb:light-dark(#e2f4e9,#13301f);
+--rs:light-dark(#1450a3,#7fb2f5);--rsb:light-dark(#e1ecfb,#14284a);
+--use:light-dark(#5e34a6,#bfa3f2);--useb:light-dark(#eee6fb,#2a1f45);
+--cl:light-dark(#835300,#f2c25c);--clb:light-dark(#fcefd2,#3a2c0e);
+--rp:light-dark(#a22a2a,#f08c8c);--rpb:light-dark(#fae3e3,#3d1818);
+--sim:light-dark(#8a4b00,#ffb867);--simb:light-dark(#fff3e0,#3a2610)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+button,select{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+header{background:var(--band);color:#fff;padding:14px max(2.5vw,16px) 0}
+.top{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;justify-content:space-between}
+h1{margin:0;font-size:clamp(26px,2.6vw,36px);line-height:1.1;font-weight:900;letter-spacing:.02em}
+.sub{opacity:.85;font-size:16px}
+.clock{font-size:26px;font-weight:700}
+.tabs{display:flex;gap:6px;margin-top:14px;flex-wrap:wrap}
+.tab{border:0;background:rgba(255,255,255,.12);color:#fff;padding:12px 26px;font-size:20px;font-weight:700;border-radius:10px 10px 0 0;cursor:pointer;min-height:52px}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink)}
+.btn{border:2px solid var(--line);background:var(--panel);padding:8px 16px;border-radius:10px;font-weight:700;cursor:pointer;min-height:44px;white-space:nowrap}
+.btn:hover{border-color:var(--pri)}
+.btn.pri{background:var(--pri);border-color:var(--pri);color:#fff}.btn.pri:hover{background:var(--pri2)}
+.btn.big{font-size:22px;padding:12px 30px;min-height:58px}
+.btn.reset{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;padding:20px max(2.5vw,16px) 40px;align-items:start}
+@media(max-width:1100px){main{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;margin-bottom:20px}
+h2{font-size:24px;margin:0 0 12px;line-height:1.2}
+.wards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-bottom:20px}
+@media(max-width:760px){.wards{grid-template-columns:minmax(0,1fr)}}
+.ward{background:var(--panel);border:2px solid var(--line);border-radius:14px;padding:14px 18px;position:relative}
+.ward.target{border-color:var(--rs);box-shadow:0 0 0 3px var(--rsb)}
+.ward.source{border-color:var(--ok);box-shadow:0 0 0 3px var(--okb)}
+.ward h3{margin:0 0 6px;font-size:26px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.flag{font-size:15px;padding:3px 10px;border-radius:99px;font-weight:700}
+.flag.t{background:var(--rsb);color:var(--rs)}.flag.s{background:var(--okb);color:var(--ok)}
+.nums{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;text-align:center;margin:6px 0 10px}
+.nums div{background:var(--soft);border-radius:10px;padding:6px 4px}
+.nums b{display:block;font-size:clamp(34px,3.4vw,48px);line-height:1.05;font-weight:900}
+.nums span{font-size:15px;color:var(--mute);font-weight:500}
+.nums .lend b{color:var(--ok)}.nums .zero b{color:var(--rp)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:16px;color:var(--mute);min-height:36px}
+.chip{background:var(--okb);color:var(--ok);font-weight:700;padding:2px 12px;border-radius:8px;font-size:18px}
+.mini{font-size:15px;color:var(--mute);margin-top:6px}
+.form{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:center;margin-bottom:10px}
+.lbl{font-weight:700;margin-right:10px}
+.seg{display:inline-flex;border:2px solid var(--line);border-radius:12px;overflow:hidden}
+.seg button{border:0;background:var(--panel);padding:8px 22px;font-size:22px;font-weight:700;cursor:pointer;min-height:52px}
+.seg button+button{border-left:2px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--pri);color:#fff}
+.qty{display:inline-flex;align-items:center;gap:8px}
+.qty output{font-size:30px;font-weight:900;width:2ch;text-align:center}
+.qty button{width:52px;height:52px;font-size:26px;padding:0}
+.dist{font-size:15px;color:var(--mute)}
+.cross{display:inline-flex;align-items:center;gap:10px;font-weight:700;cursor:pointer;min-height:52px}
+.cross input{width:24px;height:24px;accent-color:var(--pri);cursor:pointer}
+.modetag{display:inline-block;background:var(--rsb);color:var(--rs);font-weight:700;font-size:15px;padding:1px 10px;border-radius:6px;margin-left:6px}
+.rec{border-radius:12px;padding:16px 18px;margin-top:8px;border:2px solid}
+.rec.ok{border-color:var(--ok);background:var(--okb)}
+.rec.fail{border-color:var(--rp);background:var(--rpb)}
+.rec .kicker{font-size:15px;color:var(--mute);font-weight:500}
+.rec .head{font-size:26px;font-weight:900;line-height:1.3;margin:2px 0 8px}
+.rec .head .dev{background:var(--panel);border:2px solid var(--ok);border-radius:8px;padding:0 10px;margin:0 2px;white-space:nowrap}
+.why{margin:0 0 12px;font-size:19px}
+.cands{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.cands li{display:grid;grid-template-columns:8.5em 7em minmax(0,1fr);gap:10px;align-items:baseline;background:var(--panel);border-radius:8px;padding:8px 12px;font-size:17px}
+@media(max-width:700px){.cands li{grid-template-columns:minmax(0,1fr)}}
+.v{font-weight:700;white-space:nowrap}.v.y{color:var(--ok)}.v.n{color:var(--rp)}.v.s{color:var(--mute)}
+.flash{background:var(--rsb);color:var(--rs);border-radius:10px;padding:10px 14px;font-weight:700;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:18px}
+th{text-align:left;font-size:15px;color:var(--mute);font-weight:700;border-bottom:2px solid var(--line);padding:8px 10px;white-space:nowrap}
+td{border-bottom:1px solid var(--line);padding:10px;vertical-align:middle}
+td.id{font-size:22px;font-weight:900;white-space:nowrap}
+tr.hl td{background:var(--rsb)}
+.st{display:inline-block;padding:3px 12px;border-radius:99px;font-weight:700;font-size:17px;white-space:nowrap}
+.st.avail{background:var(--okb);color:var(--ok)}.st.reserved{background:var(--rsb);color:var(--rs)}
+.st.inuse{background:var(--useb);color:var(--use)}.st.cleaning{background:var(--clb);color:var(--cl)}.st.repair{background:var(--rpb);color:var(--rp)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.acts select{border:2px solid var(--line);border-radius:10px;padding:6px 8px;min-height:44px;background:var(--panel)}
+.time{white-space:nowrap;color:var(--mute);font-size:16px}
+.empty{color:var(--mute);padding:14px 4px}
+.scroll{overflow-x:auto}
+.sim{border:3px dashed var(--sim);background:var(--simb)}
+.sim h2{color:var(--sim)}
+.simtag{display:inline-block;background:var(--sim);color:#fff;font-size:15px;font-weight:700;padding:2px 10px;border-radius:6px;margin-left:8px;vertical-align:middle}
+.sim .form select{font-size:20px;border:2px solid var(--line);border-radius:10px;padding:8px 12px;min-height:52px;background:var(--panel)}
+.note{font-size:16px;color:var(--mute);margin:6px 0 0}
+aside{position:sticky;top:12px}
+@media(max-width:1100px){aside{position:static}}
+.log{list-style:none;margin:0;padding:0;max-height:calc(100vh - 150px);overflow:auto}
+.log li{border-bottom:1px solid var(--line);padding:9px 2px;font-size:16px;line-height:1.45}
+.log .k{display:inline-block;font-size:13px;font-weight:700;padding:1px 8px;border-radius:6px;margin-right:6px;background:var(--soft);border:1px solid var(--line)}
+.log .k.sim{background:var(--sim);color:#fff;border-color:var(--sim)}
+.log time{display:block;font-size:13px;color:var(--mute)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:var(--bg);padding:12px 22px;border-radius:12px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;max-width:90vw;z-index:5}
+.toast.on{opacity:1;transform:translateX(-50%)}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+[hidden]{display:none!important}
+@media(max-width:600px){table{font-size:15px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:var(--mute);font-size:14px}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header>
+  <div class="top">
+    <div><h1>病房輸液幫浦調度台</h1><div class="sub">前端模擬資料原型 · 十台同型幫浦 · A／B／C 病房</div></div>
+    <div style="display:flex;gap:18px;align-items:center;flex-wrap:wrap">
+      <span class="clock" id="clock">--:--:--</span>
+      <button class="btn reset" id="resetBtn">重設展示</button>
+    </div>
+  </div>
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-dispatch" data-tab="dispatch">護理站調度</button>
+    <button class="tab" role="tab" id="tab-devices" data-tab="devices">設備管理</button>
+  </nav>
+</header>
+
+<main>
+  <div>
+    <section id="view-dispatch">
+      <div class="wards" id="wards"></div>
+      <section class="panel">
+        <h2>提出借用需求</h2>
+        <div class="form">
+          <div><span class="lbl">需求病房</span><span class="seg" id="targetSeg"></span></div>
+          <div class="qty"><span class="lbl">數量</span><button class="btn" id="qMinus" aria-label="減少">−</button><output id="qtyOut">1</output><button class="btn" id="qPlus" aria-label="增加">＋</button><span>台</span></div>
+          <label class="cross"><input type="checkbox" id="crossOnly"> 只查跨病房借用</label>
+        </div>
+        <div class="dist">步行距離（雙向相同）：A↔B 1 分鐘 · B↔C 2 分鐘 · A↔C 3 分鐘 · 每病房最低保留 1 台可用備機 · 每筆需求由單一來源完整供應</div>
+        <div id="flash"></div>
+        <div id="rec"></div>
+      </section>
+      <section class="panel">
+        <h2>進行中與待處理</h2>
+        <div id="activeWrap"></div>
+      </section>
+    </section>
+
+    <section id="view-devices" hidden>
+      <section class="panel sim">
+        <h2>模擬位置事件 <span class="simtag">模擬・非真實定位</span></h2>
+        <div class="form">
+          <label><span class="lbl">設備</span><select id="simDev"></select></label>
+          <label><span class="lbl">新區域</span><select id="simArea"></select></label>
+          <button class="btn pri big" id="simBtn">送出模擬事件</button>
+        </div>
+        <p class="note">模擬 IoT 定位回報：只更新「最後位置」與「事件時間」，不會改變借用、預約或清潔狀態。歸還仍需由護理師在下方表格操作。</p>
+      </section>
+      <section class="panel">
+        <h2>設備清單（10 台）</h2>
+        <div id="devWrap"></div>
+      </section>
+    </section>
+  </div>
+
+  <aside class="panel">
+    <h2>事件紀錄</h2>
+    <ul class="log" id="log"></ul>
+  </aside>
+</main>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+{
+const WARDS=['A','B','C'];
+const RESERVE=1;
+const DIST={A:{B:1,C:3},B:{A:1,C:2},C:{A:3,B:2}};
+const AREAS=['A 病房','B 病房','C 病房','走廊','清潔室','維修室'];
+const ST={avail:'可用',reserved:'已預約',inuse:'借用中',cleaning:'待清潔',repair:'維修中'};
+const ORDER={reserved:0,inuse:1,cleaning:2,repair:3,avail:4};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const hms=d=>d.toLocaleTimeString('zh-TW',{hour12:false});
+let S={tab:'dispatch'};
+
+function init(){
+  const now=new Date();
+  const d=(id,ward,status)=>({id,ward,status,usedBy:status==='inuse'?ward:null,src:null,req:null,loc:ward+' 病房',locTime:now});
+  S={tab:S.tab,target:'A',qty:1,seq:0,flash:'',lastSource:null,log:[],returnSel:{},
+    devices:[d('P01','A','inuse'),d('P02','A','inuse'),d('P03','A','inuse'),
+      d('P04','B','avail'),d('P05','B','inuse'),d('P06','B','repair'),
+      d('P07','C','avail'),d('P08','C','avail'),d('P09','C','avail'),d('P10','C','cleaning')]};
+  log('系統','展示資料已載入：A 借用中 3 台；B 可用 1、借用中 1、維修中 1；C 可用 3、待清潔 1。');
+}
+function log(kind,text,sim){S.log.unshift({t:new Date(),kind,text,sim:!!sim})}
+const dev=id=>S.devices.find(x=>x.id===id);
+// 帳上可用：只看借還狀態；現場可用：帳上可用且最後位置在該病房取件區
+const bookAvail=w=>S.devices.filter(x=>x.status==='avail'&&x.ward===w).sort((a,b)=>a.id.localeCompare(b.id));
+const locOk=x=>x.loc===x.ward+' 病房';
+const availIn=w=>bookAvail(w).filter(locOk);
+const pendingIn=w=>bookAvail(w).filter(x=>!locOk(x));
+const lendOf=w=>Math.max(0,availIn(w).length-RESERVE);
+
+function recommend(target,qty){
+  // 一般需求：本病房現場可用足夠時直接使用本病房設備（本病房自用不受外借保留限制）
+  const own=availIn(target);
+  if(!S.crossOnly&&own.length>=qty){
+    const devices=own.slice(0,qty).map(x=>x.id);
+    const r=recommendCross(target,qty);
+    return {ok:true,local:true,cands:r.cands,pick:{w:target,min:0},devices,
+      why:`${target} 病房本身現場可用 ${own.length} 台（${own.map(x=>x.id).join('、')}），足以供應，可直接使用本病房設備，不需跨病房借用。`};
+  }
+  return recommendCross(target,qty);
+}
+function recommendCross(target,qty){
+  const others=WARDS.filter(w=>w!==target).sort((a,b)=>DIST[target][a]-DIST[target][b]||a.localeCompare(b));
+  const cands=others.map(w=>{
+    const av=availIn(w),n=av.length,lend=Math.max(0,n-RESERVE),ids=av.map(x=>x.id).join('、');
+    let ok=lend>=qty,why;
+    const pend=pendingIn(w).map(x=>x.id),pnote=pend.length?`（另 ${pend.join('、')} 位置待確認，不計入）`:'';
+    if(n===0)why='目前沒有現場可用設備'+pnote;
+    else if(lend===0)why=`僅剩 ${n} 台可用（${ids}），是最後一台備機，需保留，不可外借${pnote}`;
+    else if(!ok)why=`可用 ${n} 台，扣除保留 ${RESERVE} 台後只能外借 ${lend} 台，不足 ${qty} 台${pnote}`;
+    else why=`可用 ${n} 台（${ids}），扣除保留 ${RESERVE} 台後可外借 ${lend} 台，足以供應${pnote}`;
+    return {w,min:DIST[target][w],n,lend,ok,why};
+  });
+  const pick=cands.find(c=>c.ok);
+  if(!pick){
+    const total=cands.reduce((s,c)=>s+c.lend,0);
+    return {ok:false,cands,total};
+  }
+  const devices=availIn(pick.w).slice(0,qty).map(x=>x.id);
+  pick.why+=`；借出後 ${pick.w} 病房仍有 ${pick.n-qty} 台現場可用`;
+  const skipped=cands.filter(c=>c.min<pick.min||(c.min===pick.min&&c!==pick&&cands.indexOf(c)<cands.indexOf(pick)));
+  let why;
+  if(!skipped.length)why=`${pick.w} 病房是距離最近（步行 ${pick.min} 分鐘）且可完整供應的來源：${pick.why}。`;
+  else why=skipped.map(c=>`較近的 ${c.w} 病房（步行 ${c.min} 分鐘）${c.why}`).join('；')+`。因此改由 ${pick.w} 病房（步行 ${pick.min} 分鐘）供應，${pick.w} 病房${pick.why.replace(/^可用/,'現可用')}。`;
+  return {ok:true,cands,pick,devices,why};
+}
+
+function renderWards(rec){
+  $('wards').innerHTML=WARDS.map(w=>{
+    const av=availIn(w),n=av.length,lend=lendOf(w),pend=pendingIn(w);
+    const c=k=>S.devices.filter(x=>x.status===k&&(k==='inuse'?x.usedBy===w:k==='reserved'?x.src===w&&x.usedBy!==w:x.ward===w)).length;
+    const isT=w===S.target,isS=rec.ok&&rec.pick.w===w;
+    return `<article class="ward${isT?' target':''}${isS?' source':''}">
+      <h3>${w} 病房 ${isT?'<span class="flag t">需求病房</span>':''}${isS?'<span class="flag s">推薦來源</span>':''}</h3>
+      <div class="nums"><div class="${n===0?'zero':''}"><b>${n}</b><span>現場可用</span></div><div><b>${RESERVE}</b><span>最低保留</span></div><div class="lend${lend===0?' zero':''}"><b>${lend}</b><span>可外借</span></div></div>
+      <div class="chips">可借清單：${n?av.map(x=>`<span class="chip">${x.id}</span>`).join(''):'無可用設備'}</div>
+      ${pend.length?`<div class="mini">位置待確認：${pend.map(x=>`${x.id}（帳上可用，最後位置 ${esc(x.loc)}）`).join('、')}</div>`:''}
+      <div class="mini">借用中 ${c('inuse')} · 已預約外借 ${c('reserved')} · 待清潔 ${c('cleaning')} · 維修中 ${c('repair')}</div>
+    </article>`}).join('');
+}
+
+function renderRec(rec){
+  $('targetSeg').innerHTML=WARDS.map(w=>`<button aria-pressed="${w===S.target}" data-target="${w}">${w}</button>`).join('');
+  $('qtyOut').textContent=S.qty;
+  $('qMinus').disabled=S.qty<=1;$('qPlus').disabled=S.qty>=5;
+  $('flash').innerHTML=S.flash?`<div class="flash">${esc(S.flash)}</div>`:'';
+  $('crossOnly').checked=!!S.crossOnly;
+  const own=S.crossOnly?0:availIn(S.target).length;
+  const mode=S.crossOnly?`<span class="modetag">只查跨病房借用模式：不列入 ${S.target} 病房本身設備</span>`:'';
+  if(rec.ok&&rec.local){
+    $('rec').innerHTML=`<div class="rec ok"><div class="kicker">依目前設備資料即時計算 · ${S.target} 病房一般需求 ${S.qty} 台</div>
+      <div class="head">本病房可直接使用 ${rec.devices.map(i=>`<span class="dev">${i}</span>`).join(' ')}</div>
+      <p class="why">${esc(rec.why)}</p>
+      <button class="btn pri big" id="reserveBtn">確認預約</button></div>`;
+    return;
+  }
+  const list=rec.cands.map(c=>`<li><span><b>${c.w} 病房</b> · ${c.min} 分</span><span class="v ${rec.ok&&rec.pick===c?'y':c.ok?'s':'n'}">${rec.ok&&rec.pick===c?'✔ 選用':c.ok?'可供應（較遠）':'✘ 不可'}</span><span>${esc(c.why)}</span></li>`).join('');
+  const ownNote=own?`<p class="note">註：${S.target} 病房本身目前有 ${own} 台可用，可先使用本病房設備；以下為向其他病房借用的建議。</p>`:'';
+  if(rec.ok){
+    $('rec').innerHTML=`<div class="rec ok"><div class="kicker">依目前設備資料即時計算 · ${S.target} 病房需求 ${S.qty} 台${mode}</div>
+      <div class="head">推薦：由 ${rec.pick.w} 病房借出 ${rec.devices.map(i=>`<span class="dev">${i}</span>`).join(' ')}（步行 ${rec.pick.min} 分鐘）</div>
+      <p class="why">${esc(rec.why)}</p><ol class="cands">${list}</ol>${ownNote}
+      <button class="btn pri big" id="reserveBtn">確認預約</button></div>`;
+  }else{
+    const extra=rec.total>=S.qty?`各病房合計可外借 ${rec.total} 台，但第一版規定每筆需求須由單一來源完整供應，因此不拆單。`:`各病房合計可外借僅 ${rec.total} 台，少於需求 ${S.qty} 台。`;
+    $('rec').innerHTML=`<div class="rec fail"><div class="kicker">依目前設備資料即時計算 · ${S.target} 病房需求 ${S.qty} 台${mode}</div>
+      <div class="head">無法滿足此需求</div><p class="why">${esc(extra)}</p><ol class="cands">${list}</ol>${ownNote}
+      <p class="note">可調低數量，或等待其他病房完成清潔、歸還後再查詢。</p></div>`;
+  }
+}
+
+function retDefault(x){const m=/^([ABC]) 病房$/.exec(x.loc);return S.returnSel[x.id]||(m?m[1]:x.usedBy||x.ward)}
+function where(x){
+  if(x.status==='reserved')return `${x.src} 病房 → 預約給 ${x.usedBy} 病房`;
+  if(x.status==='inuse')return `${x.usedBy} 病房使用中`;
+  if(x.status==='avail'&&!locOk(x))return `${x.ward} 病房（位置待確認，未計入現場可用）`;
+  return `${x.ward} 病房`+(x.status==='avail'?'':'（未計入可用）');
+}
+function actions(x){
+  if(x.status==='reserved')return `<button class="btn pri" data-act="pickup" data-id="${x.id}">確認取件</button><button class="btn" data-act="cancel" data-id="${x.id}">取消預約</button>`;
+  if(x.status==='inuse'){const r=retDefault(x);return `<select data-retsel="${x.id}" aria-label="${x.id} 歸還病房">${WARDS.map(w=>`<option value="${w}"${w===r?' selected':''}>歸還至 ${w} 病房</option>`).join('')}</select><button class="btn pri" data-act="return" data-id="${x.id}">歸還</button>`}
+  if(x.status==='cleaning')return `<button class="btn pri" data-act="clean" data-id="${x.id}">清潔完成</button>`;
+  if(x.status==='repair')return `<button class="btn" data-act="fixed" data-id="${x.id}">維修完成</button>`;
+  return `<button class="btn" data-act="torepair" data-id="${x.id}">送修</button>`;
+}
+function rowHtml(x,full){
+  return `<tr class="${x.req&&x.status!=='avail'?'hl':''}"><td class="id">${x.id}</td><td><span class="st ${x.status}">${ST[x.status]}</span></td><td>${where(x)}</td>
+    ${full?`<td>${esc(x.loc)}</td><td class="time">${hms(x.locTime)}</td>`:`<td>${x.req?esc(x.req):'—'}</td>`}<td><div class="acts">${actions(x)}</div></td></tr>`;
+}
+function renderActive(){
+  const rows=S.devices.filter(x=>['reserved','inuse','cleaning'].includes(x.status)).sort((a,b)=>ORDER[a.status]-ORDER[b.status]||a.id.localeCompare(b.id));
+  $('activeWrap').innerHTML=rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>設備</th><th>狀態</th><th>位置／歸屬</th><th>預約單</th><th>操作</th></tr></thead><tbody>${rows.map(x=>rowHtml(x,false)).join('')}</tbody></table></div>`:'<div class="empty">目前沒有預約、借用或待清潔的設備。</div>';
+}
+function renderDevices(){
+  $('devWrap').innerHTML=`<div class="scroll"><table class="stack"><thead><tr><th>設備</th><th>狀態</th><th>歸屬／計入病房</th><th>最後位置</th><th>位置事件時間</th><th>操作</th></tr></thead><tbody>${S.devices.map(x=>rowHtml(x,true)).join('')}</tbody></table></div>`;
+  const sd=$('simDev').value,sa=$('simArea').value;
+  $('simDev').innerHTML=S.devices.map(x=>`<option value="${x.id}">${x.id}（${ST[x.status]}・${esc(x.loc)}）</option>`).join('');
+  $('simArea').innerHTML=AREAS.map(a=>`<option>${a}</option>`).join('');
+  $('simDev').value=sd||'P07';$('simArea').value=sa||'A 病房';
+}
+function renderLog(){
+  $('log').innerHTML=S.log.map(e=>`<li><time>${hms(e.t)}</time><span class="k${e.sim?' sim':''}">${esc(e.kind)}</span>${esc(e.text)}</li>`).join('');
+}
+function renderTabs(){
+  for(const t of ['dispatch','devices']){$('tab-'+t).setAttribute('aria-selected',S.tab===t);$('view-'+t).hidden=S.tab!==t}
+}
+function render(){const rec=recommend(S.target,S.qty);renderTabs();renderWards(rec);renderRec(rec);renderActive();renderDevices();renderLog()}
+
+let tt;function toast(m){const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2600)}
+const avN=w=>availIn(w).length;
+
+const ACT={
+  reserve(){
+    const rec=recommend(S.target,S.qty);if(!rec.ok)return;
+    const req='R-'+String(++S.seq).padStart(3,'0');
+    for(const id of rec.devices){const x=dev(id);Object.assign(x,{status:'reserved',usedBy:S.target,src:rec.pick.w,req})}
+    const ids=rec.devices.join('、');
+    log('預約',`${req}：${S.target} 病房需求 ${S.qty} 台，由 ${rec.pick.w} 病房 ${ids} 供應（${rec.local?'本病房設備':`步行 ${rec.pick.min} 分鐘`}）。已自可借清單移除，${rec.pick.w} 病房可用剩 ${avN(rec.pick.w)} 台。`);
+    S.flash=`已建立預約 ${req}：${ids}（${rec.pick.w} → ${S.target}）。請至下方「進行中與待處理」按「確認取件」。下方推薦已依最新資料重新計算。`;
+    toast(`已預約 ${ids}`);
+  },
+  pickup(id){const x=dev(id);x.status='inuse';log('取件',`${x.req||''} ${id} 已由 ${x.src} 病房取件，交 ${x.usedBy} 病房使用，狀態轉為借用中。`);toast(`${id} 已取件，借用中`)},
+  cancel(id){const x=dev(id);const r=x.req;Object.assign(x,{status:'avail',usedBy:null,src:null,req:null});log('取消',`${r} 取消預約，${id} 回到 ${x.ward} 病房可借清單。`);toast(`已取消 ${id} 預約`)},
+  return(id){const x=dev(id);const w=retDefault(x);Object.assign(x,{status:'cleaning',ward:w,usedBy:null,src:null,req:null});delete S.returnSel[id];
+    log('歸還',`${id} 歸還至 ${w} 病房，進入待清潔；清潔完成前不計入 ${w} 病房可用數（目前可用 ${avN(w)} 台）。`);toast(`${id} 已歸還，待清潔`)},
+  clean(id){const x=dev(id);x.status='avail';log('清潔',`${id} 清潔完成，計入 ${x.ward} 病房可用數（${x.ward} 病房現可用 ${avN(x.ward)} 台、可外借 ${lendOf(x.ward)} 台）。`);toast(`${id} 清潔完成，${x.ward} 病房可用 +1`)},
+  fixed(id){const x=dev(id);x.status='cleaning';log('維修',`${id} 維修完成，轉為待清潔（${x.ward} 病房）。`);toast(`${id} 維修完成，待清潔`)},
+  torepair(id){const x=dev(id);x.status='repair';log('維修',`${id} 送修，自 ${x.ward} 病房可用數移除。`);toast(`${id} 已送修`)}
+};
+
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.tab){S.tab=b.dataset.tab;try{history.replaceState(null,'','#'+S.tab)}catch(_){location.hash=S.tab}render();return}
+  if(b.dataset.target){S.target=b.dataset.target;S.flash='';render();return}
+  if(b.id==='qMinus'||b.id==='qPlus'){S.qty=Math.min(5,Math.max(1,S.qty+(b.id==='qPlus'?1:-1)));S.flash='';render();return}
+  if(b.id==='reserveBtn'){ACT.reserve();render();return}
+  if(b.id==='simBtn'){
+    const x=dev($('simDev').value),a=$('simArea').value,from=x.loc;
+    x.loc=a;x.locTime=new Date();
+    log('模擬位置',`【模擬事件】${x.id} 最後位置 ${from} → ${a}。狀態維持「${ST[x.status]}」，借用與清潔狀態未變更。`,true);
+    toast(`模擬事件：${x.id} → ${a}`);render();return}
+  if(b.id==='resetBtn'){init();log('系統','展示已重設。');toast('已重設展示資料');render();return}
+  if(b.dataset.act&&ACT[b.dataset.act]){ACT[b.dataset.act](b.dataset.id);render()}
+});
+document.addEventListener('change',e=>{
+  // 切換模式只重新計算推薦，不建立或變更預約
+  if(e.target.id==='crossOnly'){S.crossOnly=e.target.checked;S.flash='';render();return}
+  const s=e.target.closest('[data-retsel]');if(s){S.returnSel[s.dataset.retsel]=s.value;render()}});
+addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h==='dispatch'||h==='devices'){S.tab=h;render()}});
+
+const h=location.hash.slice(1);if(h==='devices')S.tab='devices';
+init();render();
+const tick=()=>{$('clock').textContent=hms(new Date())};tick();setInterval(tick,1000);
+}
+</script>
+</body>
+</html>
